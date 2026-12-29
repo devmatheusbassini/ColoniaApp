@@ -3,7 +3,7 @@ import { CalendarDays, CircleDollarSign, Home, PawPrint, Sparkles, Syringe, User
 import { currentUserId, storedUserId, supabase } from './lib/cloud'
 import { useCloudSync } from './lib/useCloudSync'
 import { Splash } from './ui/common'
-import { Login } from './features/auth/Login'
+import { Login, PasswordRecovery } from './features/auth/Login'
 import { Dashboard } from './features/home/Dashboard'
 import type { Go, Tab } from './navigation'
 import { Clients } from './features/pets/Clients'
@@ -19,7 +19,9 @@ const SPLASH_MIN_MS = 900
 export default function App(){
  // Abre com a conta já salva no aparelho, sem esperar a internet; só volta ao login se a pessoa sair da conta.
  const [userId,setUserId]=useState<string|null|undefined>(undefined)
- useEffect(()=>{currentUserId().then(setUserId).catch(()=>setUserId(storedUserId()));const {data:sub}=supabase.auth.onAuthStateChange((e,s)=>{if(s)setUserId(s.user.id);else if(e==='SIGNED_OUT'||!storedUserId())setUserId(null)});return()=>sub.subscription.unsubscribe()},[])
+ const [recoveringPassword,setRecoveringPassword]=useState(false)
+ useEffect(()=>{currentUserId().then(setUserId).catch(()=>setUserId(storedUserId()));const {data:sub}=supabase.auth.onAuthStateChange((e,s)=>{if(e==='PASSWORD_RECOVERY')setRecoveringPassword(true);if(s)setUserId(s.user.id);else if(e==='SIGNED_OUT'||!storedUserId())setUserId(null)});return()=>sub.subscription.unsubscribe()},[])
+ if(recoveringPassword)return <PasswordRecovery onComplete={()=>setRecoveringPassword(false)}/>
  if(userId===undefined)return <Splash/>
  if(!userId)return <Login/>
  return <MainApp key={userId} userId={userId}/>
